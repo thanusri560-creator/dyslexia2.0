@@ -82,22 +82,10 @@ export const StudentHistoryView: React.FC<StudentHistoryViewProps> = ({ onNaviga
   const handleDownloadChildFeaturesCsv = async () => {
     setDownloadingChildCsv(true);
     try {
-      const url = ApiClient.getChildFeaturesCsvUrl();
-      const token = (ApiClient as any).getToken?.();
-      const res = await fetch(url, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      if (!res.ok) throw new Error('Download failed');
-      const blob = await res.blob();
-      const objectUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-      link.download = `child_dyslexia_voice_features_${timestamp}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      window.URL.revokeObjectURL(objectUrl);
-      document.body.removeChild(link);
+      await ApiClient.downloadAuthenticatedFile(
+        '/api/export/child-features-csv',
+        `child_dyslexia_voice_features_${new Date().toISOString().slice(0, 10)}.csv`
+      );
     } catch (e) {
       console.error('Failed to download child features CSV:', e);
     } finally {
@@ -106,12 +94,17 @@ export const StudentHistoryView: React.FC<StudentHistoryViewProps> = ({ onNaviga
   };
 
   const handleExportMasterCsv = () => {
-    // Downloads all student records in one CSV file!
-    window.location.href = '/api/export/csv';
+    ApiClient.downloadAuthenticatedFile(
+      '/api/export/csv',
+      `dyslexia_research_dataset_${new Date().toISOString().slice(0, 10)}.csv`
+    ).catch(err => console.error('Master CSV export failed:', err));
   };
 
   const handleExportMasterXlsx = () => {
-    window.location.href = '/api/export/xlsx';
+    ApiClient.downloadAuthenticatedFile(
+      '/api/export/xlsx',
+      `dyslexia_research_dataset_${new Date().toISOString().slice(0, 10)}.xlsx`
+    ).catch(err => console.error('Master XLSX export failed:', err));
   };
 
   return (

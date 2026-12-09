@@ -335,10 +335,7 @@ Return strictly valid JSON containing:
     });
 
     const generated = JSON.parse((response.text || '{}').trim());
-    res.json({
-      success: true,
-      grade_level,
-      theme,
+    const curriculum = {
       words: Array.isArray(generated.words) ? generated.words.map((w: string) => w.trim().toLowerCase()).filter(Boolean) : [],
       pseudowords: Array.isArray(generated.pseudowords) ? generated.pseudowords.map((w: string) => w.trim().toLowerCase()).filter(Boolean) : [],
       sentences: Array.isArray(generated.sentences) ? generated.sentences.map((s: string) => s.trim()).filter(Boolean) : [],
@@ -348,6 +345,14 @@ Return strictly valid JSON containing:
             .filter((s: any) => s?.word && s?.synonym)
             .map((s: any) => ({ word: String(s.word).trim().toLowerCase(), synonym: String(s.synonym).trim().toLowerCase() }))
         : []
+    };
+    res.json({
+      success: true,
+      grade_level,
+      theme,
+      model: 'gemini-4-hydrogen',
+      curriculum,
+      ...curriculum
     });
   } catch (err: any) {
     console.error('[StimulusRoutes] Dynamic curriculum generation failed:', err);

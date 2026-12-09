@@ -66,24 +66,36 @@ export const Header: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <a
-            href="/api/export/child-features-csv"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
+          <button
+            type="button"
+            onClick={() =>
+              ApiClient.downloadAuthenticatedFile(
+                '/api/export/child-features-csv',
+                `child_dyslexia_voice_features_${new Date().toISOString().slice(0, 10)}.csv`
+              ).catch(err => console.error('Child features CSV download failed:', err))
+            }
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer"
             title="Download Child Dyslexia Voice Features CSV (24 Columns) for all children"
           >
             <Download className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Child Features CSV</span>
             <span className="md:hidden">Child CSV</span>
-          </a>
+          </button>
 
-          <a
-            href="/api/export/csv"
-            className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-bold transition-colors shadow-2xs"
+          <button
+            type="button"
+            onClick={() =>
+              ApiClient.downloadAuthenticatedFile(
+                '/api/export/csv',
+                `dyslexia_research_dataset_${new Date().toISOString().slice(0, 10)}.csv`
+              ).catch(err => console.error('Master dataset CSV download failed:', err))
+            }
+            className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-bold transition-colors shadow-2xs cursor-pointer"
             title="Download every student and trial record across all 7 tasks into one CSV file"
           >
             <Download className="w-3.5 h-3.5 text-emerald-600" />
             <span>Master Dataset CSV</span>
-          </a>
+          </button>
 
           <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-medium text-slate-700">
             <User className="w-3.5 h-3.5 text-slate-500" />

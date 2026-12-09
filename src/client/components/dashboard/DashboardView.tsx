@@ -32,26 +32,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const handleDirectDownloadChildCsv = async () => {
     setDownloadingChildCsv(true);
     try {
-      const url = ApiClient.getChildFeaturesCsvUrl();
-      const token = (ApiClient as any).getToken?.();
-      const res = await fetch(url, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      if (!res.ok) throw new Error('Download failed');
-      const blob = await res.blob();
-      const objectUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = `child_dyslexia_voice_features_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      window.URL.revokeObjectURL(objectUrl);
-      document.body.removeChild(link);
+      await ApiClient.downloadAuthenticatedFile(
+        '/api/export/child-features-csv',
+        `child_dyslexia_voice_features_${new Date().toISOString().slice(0, 10)}.csv`
+      );
     } catch (e) {
       console.error('Download error:', e);
-      window.location.href = '/api/export/child-features-csv';
     } finally {
       setDownloadingChildCsv(false);
+    }
+  };
+
+  const handleDirectDownloadMasterCsv = async () => {
+    try {
+      await ApiClient.downloadAuthenticatedFile(
+        '/api/export/csv',
+        `dyslexia_research_dataset_${new Date().toISOString().slice(0, 10)}.csv`
+      );
+    } catch (e) {
+      console.error('Master CSV download error:', e);
     }
   };
 
@@ -266,13 +265,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 >
                   <span>View History</span>
                 </button>
-                <a
-                  href="/api/export/csv"
+                <button
+                  type="button"
+                  onClick={handleDirectDownloadMasterCsv}
                   className="flex-1 py-2 px-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg shadow-xs flex items-center justify-center gap-1 transition-colors text-center cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Master CSV</span>
-                </a>
+                </button>
               </div>
               <button
                 type="button"

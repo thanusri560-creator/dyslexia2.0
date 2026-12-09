@@ -110,19 +110,27 @@ export const DatasetView: React.FC = () => {
   };
 
   const handleExportCsv = () => {
-    const params = new URLSearchParams();
-    if (selectedStudyId) params.append('study_id', selectedStudyId);
-    if (selectedTaskId) params.append('task_id', selectedTaskId);
-    if (selectedVerification) params.append('verification_status', selectedVerification);
-    window.location.href = `/api/export/csv?${params.toString()}`;
+    const url = ApiClient.getDatasetExportUrl('csv', {
+      study_id: selectedStudyId,
+      task_id: selectedTaskId,
+      verification_status: selectedVerification
+    });
+    ApiClient.downloadAuthenticatedFile(
+      url,
+      `dyslexia_research_dataset_${new Date().toISOString().slice(0, 10)}.csv`
+    ).catch(err => console.error('Dataset CSV export failed:', err));
   };
 
   const handleExportXlsx = () => {
-    const params = new URLSearchParams();
-    if (selectedStudyId) params.append('study_id', selectedStudyId);
-    if (selectedTaskId) params.append('task_id', selectedTaskId);
-    if (selectedVerification) params.append('verification_status', selectedVerification);
-    window.location.href = `/api/export/xlsx?${params.toString()}`;
+    const url = ApiClient.getDatasetExportUrl('xlsx', {
+      study_id: selectedStudyId,
+      task_id: selectedTaskId,
+      verification_status: selectedVerification
+    });
+    ApiClient.downloadAuthenticatedFile(
+      url,
+      `dyslexia_research_dataset_${new Date().toISOString().slice(0, 10)}.xlsx`
+    ).catch(err => console.error('Dataset XLSX export failed:', err));
   };
 
   return (

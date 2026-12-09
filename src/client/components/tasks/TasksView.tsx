@@ -77,7 +77,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, launchSessionI
 
   const handleExportPack = () => {
     if (!selectedPackId) return;
-    window.location.href = `/api/stimulus/packs/${selectedPackId}/export`;
+    ApiClient.downloadAuthenticatedFile(
+      `/api/stimulus/packs/${selectedPackId}/export`,
+      `stimulus_pack_${selectedPackId}.json`
+    ).catch(err => console.error('Stimulus pack export failed:', err));
   };
 
   const handleImportSubmit = async (e: React.FormEvent) => {
