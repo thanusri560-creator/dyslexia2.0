@@ -24,17 +24,25 @@ export interface UseIndianVoiceTTSReturn {
 
 export function useIndianVoiceTTS(): UseIndianVoiceTTSReturn {
   const [accent, setAccentState] = useState<TtsAccent>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('dyslexia_tts_accent');
-      if (saved === 'en-IN' || saved === 'en-US' || saved === 'en-GB') return saved;
+    try {
+      if (typeof window !== 'undefined') {
+        const saved = window.localStorage.getItem('dyslexia_tts_accent');
+        if (saved === 'en-IN' || saved === 'en-US' || saved === 'en-GB') return saved;
+      }
+    } catch {
+      // Ignore storage access errors in restricted iframes
     }
     return 'en-IN'; // Default to Indian accent
   });
 
   const [engineMode, setEngineModeState] = useState<TtsEngineMode>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('dyslexia_tts_engine');
-      if (saved === 'ai-preferred' || saved === 'browser-only') return saved;
+    try {
+      if (typeof window !== 'undefined') {
+        const saved = window.localStorage.getItem('dyslexia_tts_engine');
+        if (saved === 'ai-preferred' || saved === 'browser-only') return saved;
+      }
+    } catch {
+      // Ignore storage access errors in restricted iframes
     }
     return 'ai-preferred'; // AI natural Indian voice preferred
   });
@@ -52,15 +60,23 @@ export function useIndianVoiceTTS(): UseIndianVoiceTTSReturn {
 
   const setAccent = (newAccent: TtsAccent) => {
     setAccentState(newAccent);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('dyslexia_tts_accent', newAccent);
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('dyslexia_tts_accent', newAccent);
+      }
+    } catch {
+      // Ignore storage access errors
     }
   };
 
   const setEngineMode = (newMode: TtsEngineMode) => {
     setEngineModeState(newMode);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('dyslexia_tts_engine', newMode);
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('dyslexia_tts_engine', newMode);
+      }
+    } catch {
+      // Ignore storage access errors
     }
   };
 

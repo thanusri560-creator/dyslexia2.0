@@ -122,19 +122,29 @@ export const LiveStudentTestView: React.FC<LiveStudentTestViewProps> = ({ onNavi
       const studyId = selectedStudyId || studies[0]?.id;
       if (!studyId) throw new Error('No active study found.');
 
+      const trimmedName = studentName.trim();
+      const lowerName = trimmedName.toLowerCase();
       let participant = existingStudents.find(
-        p => p.study_id === studyId && p.student_name?.toLowerCase() === studentName.trim().toLowerCase()
+        p =>
+          p.study_id === studyId &&
+          (p.student_name?.toLowerCase() === lowerName ||
+            p.participant_code.toLowerCase() === lowerName)
       );
 
       if (!participant) {
+        const parsedAge = parseInt(age, 10);
+        const safeAge = Number.isFinite(parsedAge) && parsedAge >= 4 && parsedAge <= 16
+          ? parsedAge
+          : parseInt(GRADE_DEFAULTS[grade].age, 10);
+        const safeRoom = className.trim() || GRADE_DEFAULTS[grade].room;
         const code = `S${Date.now().toString().slice(-4)}`;
         const resPart = await ApiClient.createParticipant({
           study_id: studyId,
-          student_name: studentName.trim(),
+          student_name: trimmedName,
           participant_code: code,
-          age: parseInt(age, 10),
+          age: safeAge,
           grade,
-          class_name: className.trim(),
+          class_name: safeRoom,
           gender,
           confirm_authorization: true
         });
@@ -518,6 +528,12 @@ export const LiveStudentTestView: React.FC<LiveStudentTestViewProps> = ({ onNavi
               </p>
             </div>
           </div>
+
+          {error && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold">
+              {error}
+            </div>
+          )}
 
           {/* Start Button */}
           <button

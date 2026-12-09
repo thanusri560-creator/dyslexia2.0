@@ -11,7 +11,7 @@ authRouter.post('/login', (req: Request, res: Response): void => {
     return;
   }
 
-  const result = AuthService.authenticate(username, password);
+  const result = AuthService.authenticate(String(username).trim(), password);
   if (!result) {
     res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'Invalid username or password' });
     return;

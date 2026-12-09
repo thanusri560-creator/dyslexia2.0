@@ -21,16 +21,38 @@ import {
 const TOKEN_KEY = 'dyslexia_research_auth_token';
 
 export class ApiClient {
+  private static memoryToken: string | null = null;
+
   private static getToken(): string | null {
-    return localStorage.getItem(TOKEN_KEY);
+    if (this.memoryToken) return this.memoryToken;
+    try {
+      const stored = window.localStorage.getItem(TOKEN_KEY);
+      if (stored) {
+        this.memoryToken = stored;
+        return stored;
+      }
+    } catch {
+      // Third-party iframe may block localStorage; fall back to memoryToken
+    }
+    return this.memoryToken;
   }
 
   public static setToken(token: string): void {
-    localStorage.setItem(TOKEN_KEY, token);
+    this.memoryToken = token;
+    try {
+      window.localStorage.setItem(TOKEN_KEY, token);
+    } catch {
+      // Keep token in memory if localStorage is blocked
+    }
   }
 
   public static clearToken(): void {
-    localStorage.removeItem(TOKEN_KEY);
+    this.memoryToken = null;
+    try {
+      window.localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
   }
 
   public static hasToken(): boolean {

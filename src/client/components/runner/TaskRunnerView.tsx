@@ -65,6 +65,7 @@ export const TaskRunnerView: React.FC<TaskRunnerViewProps> = ({ sessionId, initi
   const [currentTaskIndex, setCurrentTaskIndex] = useState(0);
   const [currentItemIndex, setCurrentItemIndex] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -154,6 +155,7 @@ export const TaskRunnerView: React.FC<TaskRunnerViewProps> = ({ sessionId, initi
   const loadSessionData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await ApiClient.getSession(sessionId);
       setSession(res.session);
       setTasks(res.tasks);
@@ -178,6 +180,7 @@ export const TaskRunnerView: React.FC<TaskRunnerViewProps> = ({ sessionId, initi
       presentationTimeRef.current = Date.now();
     } catch (err: unknown) {
       console.error('Failed to load session for runner:', err);
+      setLoadError(err instanceof Error ? err.message : 'Unable to load this assessment session.');
     } finally {
       setLoading(false);
     }
@@ -334,11 +337,11 @@ export const TaskRunnerView: React.FC<TaskRunnerViewProps> = ({ sessionId, initi
     }
 
     try {
-      const vadTelemetry = getLatestTelemetry();
       let blob = await stopRecording();
       if (!blob && audioBlob) {
         blob = audioBlob;
       }
+      const vadTelemetry = getLatestTelemetry();
 
       if (!blob || !currentItem || !session || !currentTask) {
         setUploading(false);
@@ -501,11 +504,41 @@ export const TaskRunnerView: React.FC<TaskRunnerViewProps> = ({ sessionId, initi
     }
   };
 
-  if (loading || !session || !currentTask) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white p-4">
         <div className="text-sm font-semibold animate-pulse text-indigo-300">
           Preparing standardized research tasks...
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError || !session || !currentTask) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white p-6">
+        <div className="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center space-y-4">
+          <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" />
+          <h3 className="text-lg font-bold">Could not open assessment stage</h3>
+          <p className="text-xs text-slate-300">
+            {loadError || 'No active tasks or session data were found for this assessment.'}
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={loadSessionData}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold cursor-pointer"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={onExit}
+              className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-semibold cursor-pointer"
+            >
+              Return to Portal
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -1069,9 +1102,10 @@ export const TaskRunnerView: React.FC<TaskRunnerViewProps> = ({ sessionId, initi
               <button
                 type="button"
                 onClick={handleNextItem}
-                className="px-6 py-4 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl border border-slate-700 shadow-md transition-all flex items-center gap-2 text-base cursor-pointer"
+                disabled={uploading}
+                className="px-6 py-4 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-white font-bold rounded-2xl border border-slate-700 shadow-md transition-all flex items-center gap-2 text-base cursor-pointer"
               >
-                <span>Next Item</span>
+                <span>{uploading ? 'Saving...' : 'Next Item'}</span>
                 <ArrowRight className="w-5 h-5" />
               </button>
             </div>

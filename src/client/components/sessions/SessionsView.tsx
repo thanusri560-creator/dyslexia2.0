@@ -127,8 +127,9 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ onNavigate, initialC
   const handleReopen = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reopeningSession) return;
+    setFormError(null);
     if (!reopenReason || reopenReason.trim().length < 5) {
-      alert('Please provide an explicit research justification to reopen this completed session.');
+      setFormError('Please provide an explicit research justification (at least 5 characters) to reopen this completed session.');
       return;
     }
 
@@ -139,7 +140,7 @@ export const SessionsView: React.FC<SessionsViewProps> = ({ onNavigate, initialC
       fetchSessions();
       onNavigate('tasks', { launchSessionId: res.session.id });
     } catch (err: any) {
-      alert(err.message || 'Failed to reopen session');
+      setFormError(err.message || 'Failed to reopen session');
     }
   };
 

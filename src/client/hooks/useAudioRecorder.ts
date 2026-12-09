@@ -386,7 +386,12 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
         return;
       }
 
-      recorder.onstop = () => {
+      let settled = false;
+      const finalize = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safetyTimer);
+
         const finalDuration = Math.max(150, Date.now() - startTimeRef.current);
         setDurationMs(finalDuration);
 
@@ -395,16 +400,23 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
         setTelemetry(summary);
 
         const mime = recorder.mimeType || chosenMimeRef.current || 'audio/webm';
-        const blob = new Blob(chunksRef.current, { type: mime });
-        setAudioBlob(blob);
-        audioBlobRef.current = blob;
-        const url = URL.createObjectURL(blob);
-        setAudioUrl(url);
-        setState('RECORDED');
+        const blob = chunksRef.current.length > 0 ? new Blob(chunksRef.current, { type: mime }) : audioBlobRef.current;
+        if (blob) {
+          setAudioBlob(blob);
+          audioBlobRef.current = blob;
+          const url = URL.createObjectURL(blob);
+          setAudioUrl(url);
+          setState('RECORDED');
+        } else {
+          setState('IDLE');
+        }
 
         cleanupStream();
-        resolve(blob);
+        resolve(blob || null);
       };
+
+      const safetyTimer = setTimeout(finalize, 1500);
+      recorder.onstop = finalize;
 
       try {
         if (recorder.state === 'recording') {
@@ -416,8 +428,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
         recorder.stop();
       } catch (err) {
         console.error('Error stopping MediaRecorder:', err);
-        cleanupStream();
-        resolve(audioBlobRef.current || null);
+        finalize();
       }
     });
   }, [cleanupStream]);

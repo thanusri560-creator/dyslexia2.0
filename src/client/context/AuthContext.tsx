@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { ApiClient } from '../api/apiClient.ts';
 import { Researcher } from '../../types/index.ts';
 
@@ -14,21 +14,37 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function safeGetStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key: string, value: string | null): void {
+  try {
+    if (value) {
+      window.localStorage.setItem(key, value);
+    } else {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage access errors in restricted iframes
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<Researcher | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [activeStudyId, setActiveStudyIdState] = useState<string | null>(() => {
-    return localStorage.getItem('dyslexia_research_active_study') || null;
+    return safeGetStorage('dyslexia_research_active_study') || null;
   });
 
-  const setActiveStudyId = (id: string | null) => {
+  const setActiveStudyId = useCallback((id: string | null) => {
     setActiveStudyIdState(id);
-    if (id) {
-      localStorage.setItem('dyslexia_research_active_study', id);
-    } else {
-      localStorage.removeItem('dyslexia_research_active_study');
-    }
-  };
+    safeSetStorage('dyslexia_research_active_study', id);
+  }, []);
 
   useEffect(() => {
     async function checkAuth() {
@@ -56,17 +72,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const login = async (username: string, password: string) => {
-    setIsLoading(true);
-    try {
-      const res = await ApiClient.login(username, password);
-      setUser(res.user);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const login = useCallback(async (username: string, password: string) => {
+    const res = await ApiClient.login(username.trim(), password);
+    setUser(res.user);
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     setIsLoading(true);
     try {
       await ApiClient.logout();
@@ -74,7 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setIsLoading(false);
     }
-  };
+  }, []);
 
   return (
     <AuthContext.Provider
