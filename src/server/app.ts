@@ -1,4 +1,5 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { authRouter } from './routes/authRoutes.ts';
 import { studyRouter } from './routes/studyRoutes.ts';
 import { participantRouter } from './routes/participantRoutes.ts';
@@ -24,6 +25,11 @@ export function createExpressApp() {
   // Health and Readiness
   app.use('/', healthRouter);
 
+  // Prevent browser 404 noise for /favicon.ico
+  app.get('/favicon.ico', (_req: Request, res: Response) => {
+    res.status(204).end();
+  });
+
   // Mount API endpoints
   app.use('/api/auth', authRouter);
   app.use('/api/studies', studyRouter);
@@ -35,6 +41,14 @@ export function createExpressApp() {
   app.use('/api/recordings', recordingRouter);
   app.use('/api/dataset', datasetRouter);
   app.use('/api/export', exportRouter);
+
+  // Return structured JSON 404 for unmatched API routes
+  app.use('/api', (req: Request, res: Response) => {
+    res.status(404).json({
+      error: 'API_NOT_FOUND',
+      message: `Endpoint ${req.method} ${req.originalUrl} was not found.`
+    });
+  });
 
   // Global error handler
   app.use((err: any, req: Request, res: Response, next: NextFunction) => {

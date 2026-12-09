@@ -2,8 +2,9 @@
  * Express Authentication Middleware
  */
 
-import { Request, Response, NextFunction } from 'express';
-import { AuthService, TokenPayload } from './authService.ts';
+import type { Request, Response, NextFunction } from 'express';
+import { AuthService } from './authService.ts';
+import type { TokenPayload } from './authService.ts';
 
 declare global {
   namespace Express {

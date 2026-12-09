@@ -5,7 +5,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import initSqlJs, { Database as SqlJsDatabase } from 'sql.js';
+import initSqlJs from 'sql.js';
+import type { Database as SqlJsDatabase } from 'sql.js';
 import { SCHEMA_SQL } from './schema.ts';
 import { seedDatabase, seedAllChildrenTrialData } from './seed.ts';
 

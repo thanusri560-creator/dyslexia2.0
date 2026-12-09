@@ -1,8 +1,9 @@
-import { Router, Request, Response } from 'express';
+import { Router } from 'express';
+import type { Request, Response } from 'express';
 import crypto from 'crypto';
 import { db } from '../db/database.ts';
 import { requireAuth } from '../auth/middleware.ts';
-import { ResearchSession } from '../../types/index.ts';
+import type { ResearchSession } from '../../types/index.ts';
 import { AudioAnalyzerService } from '../analysis/audioAnalyzer.ts';
 
 const uuidv4 = () => crypto.randomUUID();

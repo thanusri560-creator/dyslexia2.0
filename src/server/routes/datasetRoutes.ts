@@ -1,7 +1,8 @@
-import { Router, Request, Response } from 'express';
+import { Router } from 'express';
+import type { Request, Response } from 'express';
 import { db } from '../db/database.ts';
 import { requireAuth } from '../auth/middleware.ts';
-import { DashboardMetrics, DataQualityReport } from '../../types/index.ts';
+import type { DashboardMetrics, DataQualityReport } from '../../types/index.ts';
 
 export const datasetRouter = Router();
 

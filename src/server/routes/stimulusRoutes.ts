@@ -1,9 +1,10 @@
-import { Router, Request, Response } from 'express';
+import { Router } from 'express';
+import type { Request, Response } from 'express';
 import crypto from 'crypto';
 import { Type } from '@google/genai';
 import { db } from '../db/database.ts';
 import { requireAuth } from '../auth/middleware.ts';
-import { StimulusPack, StimulusItem } from '../../types/index.ts';
+import type { StimulusPack, StimulusItem } from '../../types/index.ts';
 import { TtsService } from '../services/ttsService.ts';
 import { ai, hasGeminiApiKey } from '../services/geminiClient.ts';
 

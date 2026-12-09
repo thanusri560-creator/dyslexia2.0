@@ -17,32 +17,39 @@ async function startServer() {
 
   const app = createExpressApp();
 
-  if (!isProd) {
-    // Development mode: mount Vite dev middleware
-    const { createServer } = await import('vite');
-    const vite = await createServer({
-      server: {
-        middlewareMode: true,
-        host: '0.0.0.0',
-        port: PORT,
-        allowedHosts: true,
-        hmr: process.env.DISABLE_HMR !== 'true',
-        watch: process.env.DISABLE_HMR === 'true' ? null : {}
-      },
-      appType: 'spa'
-    });
+  const distPath = path.join(__dirname, 'dist');
+  let mountedVite = false;
 
-    app.use(vite.middlewares);
-  } else {
-    // Production mode: serve built assets from dist
-    const distPath = path.join(__dirname, 'dist');
-    if (fs.existsSync(distPath)) {
-      const express = (await import('express')).default;
-      app.use(express.static(distPath));
-      app.get('*', (req, res) => {
-        res.sendFile(path.join(distPath, 'index.html'));
+  if (!isProd) {
+    try {
+      // Development mode: mount Vite dev middleware
+      const { createServer } = await import('vite');
+      const vite = await createServer({
+        server: {
+          middlewareMode: true,
+          host: '0.0.0.0',
+          port: PORT,
+          allowedHosts: true,
+          hmr: process.env.DISABLE_HMR !== 'true',
+          watch: process.env.DISABLE_HMR === 'true' ? null : {}
+        },
+        appType: 'spa'
       });
+
+      app.use(vite.middlewares);
+      mountedVite = true;
+    } catch (viteErr) {
+      console.warn('[Dyslexia Platform] Vite middleware unavailable, falling back to static dist:', viteErr);
     }
+  }
+
+  if (!mountedVite && fs.existsSync(distPath)) {
+    // Production mode: serve built assets from dist
+    const express = (await import('express')).default;
+    app.use(express.static(distPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
   }
 
   app.listen(PORT, '0.0.0.0', () => {

@@ -5,7 +5,7 @@
 
 import * as XLSX from 'xlsx';
 import { db } from '../db/database.ts';
-import { ExportFilterParams } from './csvExporter.ts';
+import type { ExportFilterParams } from './csvExporter.ts';
 
 export class XlsxExporter {
   public static generateXlsx(filters: ExportFilterParams = {}, username: string = 'researcher'): Buffer {

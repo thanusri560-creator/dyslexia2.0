@@ -11,7 +11,7 @@
  */
 
 import { db } from '../db/database.ts';
-import { ChildDyslexiaVoiceFeatures } from '../../types/index.ts';
+import type { ChildDyslexiaVoiceFeatures } from '../../types/index.ts';
 
 function getGradeWpmBenchmark(grade?: string): number {
   const g = (grade || '').toLowerCase();

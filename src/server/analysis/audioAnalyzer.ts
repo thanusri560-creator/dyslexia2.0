@@ -18,7 +18,7 @@ import crypto from 'crypto';
 import { Type } from '@google/genai';
 import { db } from '../db/database.ts';
 import { ai, hasGeminiApiKey } from '../services/geminiClient.ts';
-import { AcousticTelemetry, AudioAnalysis, StoredAcousticFeatures, WordAlignment } from '../../types/index.ts';
+import type { AcousticTelemetry, AudioAnalysis, StoredAcousticFeatures, WordAlignment } from '../../types/index.ts';
 
 const uuidv4 = () => crypto.randomUUID();
 

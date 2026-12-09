@@ -1,4 +1,5 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import crypto from 'crypto';
 import { db } from '../db/database.ts';
@@ -6,9 +7,35 @@ import { requireAuth } from '../auth/middleware.ts';
 import { AuthService } from '../auth/authService.ts';
 import { audioStorage } from '../storage/audioStorage.ts';
 import { AudioAnalyzerService } from '../analysis/audioAnalyzer.ts';
-import { AcousticTelemetry, Recording, TaskResponse, AudioAnalysis } from '../../types/index.ts';
+import { TtsService } from '../services/ttsService.ts';
+import type { AcousticTelemetry, Recording, TaskResponse, AudioAnalysis } from '../../types/index.ts';
 
 const uuidv4 = () => crypto.randomUUID();
+const pendingAudioSynthesis = new Map<string, Promise<string>>();
+
+function createFallbackWavBuffer(durationMs: number): Buffer {
+  const sampleRate = 24000;
+  const clampedMs = Math.min(Math.max(durationMs || 1200, 600), 3000);
+  const numSamples = Math.floor((sampleRate * clampedMs) / 1000);
+  const dataSize = numSamples * 2;
+  const buffer = Buffer.alloc(44 + dataSize);
+
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + dataSize, 4);
+  buffer.write('WAVE', 8);
+  buffer.write('fmt ', 12);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * 2, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(dataSize, 40);
+
+  return buffer;
+}
 
 export const recordingRouter = Router();
 
@@ -255,9 +282,11 @@ recordingRouter.post('/upload', requireAuth, upload.single('audio'), async (req:
 });
 
 /**
- * Stream audio playback with Range headers
+ * Stream audio playback with Range headers.
+ * If a seeded demo recording record exists in SQLite without a raw file on disk,
+ * synthesizes and caches a playable WAV clip from its associated response/stimulus text.
  */
-recordingRouter.get('/:id/audio', flexibleAuth, (req: Request, res: Response): void => {
+recordingRouter.get('/:id/audio', flexibleAuth, async (req: Request, res: Response): Promise<void> => {
   const { id } = req.params;
   const recording = db.queryOne<Recording>('SELECT * FROM recordings WHERE id = ?', [id]);
   if (!recording) {
@@ -265,7 +294,70 @@ recordingRouter.get('/:id/audio', flexibleAuth, (req: Request, res: Response): v
     return;
   }
 
-  audioStorage.streamAudio(recording.storage_key, recording.mime_type, req, res);
+  // 1. Stream actual recorded file if present on disk
+  const existingPath = audioStorage.getAbsolutePath(recording.storage_key);
+  if (existingPath) {
+    audioStorage.streamFile(existingPath, recording.mime_type, req, res);
+    return;
+  }
+
+  // 2. Check cached synthesized clip for seeded recordings
+  const cachedPath = audioStorage.getSeededCachePath(recording.id);
+  if (cachedPath) {
+    audioStorage.streamFile(cachedPath, 'audio/wav', req, res);
+    return;
+  }
+
+  // 3. Synthesize and cache playable WAV for seeded recordings (deduplicated across Range requests)
+  try {
+    let synthPromise = pendingAudioSynthesis.get(recording.id);
+    if (!synthPromise) {
+      synthPromise = (async () => {
+        const meta = db.queryOne<{
+          automatic_estimate?: string;
+          raw_response?: string;
+          stimulus_content?: string;
+          expected_response?: string;
+        }>(`
+          SELECT r.automatic_estimate, r.raw_response, si.stimulus_content, si.expected_response
+          FROM responses r
+          LEFT JOIN stimulus_items si ON r.stimulus_item_id = si.id
+          WHERE r.id = ?
+        `, [recording.response_id]);
+
+        const rawText = (
+          meta?.raw_response ||
+          meta?.automatic_estimate ||
+          meta?.expected_response ||
+          meta?.stimulus_content ||
+          'Sample reading recording'
+        )
+          .replace(/\/[^/]+\//g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 350);
+
+        const wavBuffer =
+          (await TtsService.synthesizeAudio({ text: rawText, accent: 'en-IN' })) ||
+          createFallbackWavBuffer(recording.duration_ms);
+
+        return audioStorage.saveSeededCache(recording.id, wavBuffer);
+      })().finally(() => {
+        pendingAudioSynthesis.delete(recording.id);
+      });
+      pendingAudioSynthesis.set(recording.id, synthPromise);
+    }
+
+    const filePath = await synthPromise;
+    audioStorage.streamFile(filePath, 'audio/wav', req, res);
+  } catch (err: any) {
+    console.error('Audio synthesis fallback error:', err);
+    const fallbackPath = audioStorage.saveSeededCache(
+      recording.id,
+      createFallbackWavBuffer(recording.duration_ms)
+    );
+    audioStorage.streamFile(fallbackPath, 'audio/wav', req, res);
+  }
 });
 
 /**

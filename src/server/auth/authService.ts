@@ -4,7 +4,7 @@
 
 import crypto from 'crypto';
 import { db } from '../db/database.ts';
-import { Researcher } from '../../types/index.ts';
+import type { Researcher } from '../../types/index.ts';
 
 const SECRET_KEY = process.env.AUTH_SECRET || 'dyslexia-research-jwt-secret-key-2026-secure';
 

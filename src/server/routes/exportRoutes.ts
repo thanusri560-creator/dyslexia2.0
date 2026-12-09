@@ -1,6 +1,8 @@
-import { Router, Request, Response } from 'express';
+import { Router } from 'express';
+import type { Request, Response } from 'express';
 import { requireAuth } from '../auth/middleware.ts';
-import { CsvExporter, ExportFilterParams } from '../export/csvExporter.ts';
+import { CsvExporter } from '../export/csvExporter.ts';
+import type { ExportFilterParams } from '../export/csvExporter.ts';
 import { XlsxExporter } from '../export/xlsxExporter.ts';
 import { ChildFeatureExtractorService } from '../analysis/childFeatureExtractor.ts';
 
