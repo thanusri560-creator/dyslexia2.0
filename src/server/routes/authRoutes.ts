@@ -5,6 +5,13 @@ import { requireAuth } from '../auth/middleware.ts';
 
 export const authRouter = Router();
 
+authRouter.get('/login', (_req: Request, res: Response): void => {
+  res.status(405).json({
+    error: 'METHOD_NOT_ALLOWED',
+    message: 'Login requires POST. Session refreshed—please retry sign in.'
+  });
+});
+
 authRouter.post('/login', (req: Request, res: Response): void => {
   const { username, password } = req.body;
   if (!username || !password) {

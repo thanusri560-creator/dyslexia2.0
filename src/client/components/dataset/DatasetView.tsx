@@ -87,9 +87,9 @@ export const DatasetView: React.FC = () => {
     setDownloadingChildCsv(true);
     try {
       const url = ApiClient.getChildFeaturesCsvUrl({ study_id: selectedStudyId || undefined });
-      const token = (ApiClient as any).getToken?.();
       const res = await fetch(url, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        credentials: 'include',
+        headers: ApiClient.getAuthHeader()
       });
       if (!res.ok) throw new Error('Download failed');
       const blob = await res.blob();

@@ -64,17 +64,41 @@ export class ApiClient {
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
-  private static async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  private static async request<T>(
+    endpoint: string,
+    options: RequestInit = {},
+    allowRetry: boolean = true
+  ): Promise<T> {
     const headers = {
       'Content-Type': 'application/json',
       ...this.getAuthHeader(),
       ...(options.headers || {})
     };
 
+    const method = (options.method || 'GET').toUpperCase();
     const res = await fetch(endpoint, {
+      credentials: 'include',
       ...options,
       headers
     });
+
+    const contentType = res.headers.get('content-type') || '';
+
+    // If an iframe auth-bridge 302 redirect turned a POST/PUT into a GET (405/404)
+    // or returned HTML while refreshing session cookies, warm /health and retry once.
+    if (
+      allowRetry &&
+      (res.redirected ||
+        (!contentType.includes('application/json') && res.status !== 204) ||
+        (method !== 'GET' && (res.status === 404 || res.status === 405)))
+    ) {
+      try {
+        await fetch('/health', { credentials: 'include', cache: 'no-store' });
+        return await this.request<T>(endpoint, options, false);
+      } catch {
+        // Fall through to normal error handling below
+      }
+    }
 
     if (res.status === 401) {
       this.clearToken();
@@ -84,12 +108,18 @@ export class ApiClient {
     if (!res.ok) {
       let errorMsg = `Request failed (${res.status})`;
       try {
-        const errJson = await res.json();
-        errorMsg = errJson.message || errJson.error || errorMsg;
+        if (contentType.includes('application/json')) {
+          const errJson = await res.json();
+          errorMsg = errJson.message || errJson.error || errorMsg;
+        }
       } catch {
         // use default
       }
       throw new Error(errorMsg);
+    }
+
+    if (!contentType.includes('application/json')) {
+      throw new Error('Unexpected response from server. Please refresh the preview page and try again.');
     }
 
     return res.json();
@@ -334,6 +364,7 @@ export class ApiClient {
     const token = this.getToken();
     const res = await fetch('/api/recordings/upload', {
       method: 'POST',
+      credentials: 'include',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData
     });
@@ -433,6 +464,7 @@ export class ApiClient {
   public static async downloadAuthenticatedFile(url: string, fallbackFilename: string): Promise<void> {
     const res = await fetch(url, {
       method: 'GET',
+      credentials: 'include',
       headers: this.getAuthHeader()
     });
 

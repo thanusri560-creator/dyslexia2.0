@@ -75,9 +75,9 @@ export const ExportsView: React.FC = () => {
 
     try {
       const url = ApiClient.getChildFeaturesCsvUrl({ study_id: selectedStudyId || undefined });
-      const token = (ApiClient as any).getToken?.();
       const res = await fetch(url, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        credentials: 'include',
+        headers: ApiClient.getAuthHeader()
       });
 
       if (!res.ok) {
@@ -126,9 +126,9 @@ export const ExportsView: React.FC = () => {
 
     try {
       const url = getExportUrl(format);
-      const token = (ApiClient as any).getToken?.();
       const res = await fetch(url, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        credentials: 'include',
+        headers: ApiClient.getAuthHeader()
       });
 
       if (!res.ok) {

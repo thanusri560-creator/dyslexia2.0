@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { BookOpen, ShieldAlert, KeyRound, ArrowRight } from 'lucide-react';
 
@@ -9,6 +9,11 @@ export const LoginView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Warm the session cookie on mount so POST /api/auth/login is never redirected to GET
+  useEffect(() => {
+    fetch('/health', { credentials: 'include', cache: 'no-store' }).catch(() => {});
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -16,7 +21,12 @@ export const LoginView: React.FC = () => {
     try {
       await login(username, password);
     } catch (err: any) {
-      setError(err?.message || 'Login failed. Please verify your credentials.');
+      const msg = err?.message || 'Login failed. Please verify your credentials.';
+      if (msg === 'Failed to fetch' || msg.includes('NetworkError')) {
+        setError('Could not reach the research server. Please refresh the preview page and sign in again.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
