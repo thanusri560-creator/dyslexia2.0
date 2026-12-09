@@ -1,0 +1,10 @@
+{
+  "name": "Remix Remix English Dyslexia Research Data Collection Platform",
+  "description": "School-based research data collection platform for standardized child literacy tasks, raw audio recording, researcher review, and structured dataset exports. For research only; not for clinical diagnosis.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

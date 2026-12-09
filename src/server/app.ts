@@ -1,0 +1,53 @@
+import express, { Request, Response, NextFunction } from 'express';
+import { authRouter } from './routes/authRoutes.ts';
+import { studyRouter } from './routes/studyRoutes.ts';
+import { participantRouter } from './routes/participantRoutes.ts';
+import { sessionRouter } from './routes/sessionRoutes.ts';
+import { taskRouter } from './routes/taskRoutes.ts';
+import { stimulusRouter } from './routes/stimulusRoutes.ts';
+import { responseRouter } from './routes/responseRoutes.ts';
+import { recordingRouter } from './routes/recordingRoutes.ts';
+import { datasetRouter } from './routes/datasetRoutes.ts';
+import { exportRouter } from './routes/exportRoutes.ts';
+import { healthRouter } from './routes/healthRoutes.ts';
+
+export function createExpressApp() {
+  const app = express();
+
+  // Basic security and parsing middlewares
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+  // Disable x-powered-by
+  app.disable('x-powered-by');
+
+  // Health and Readiness
+  app.use('/', healthRouter);
+
+  // Mount API endpoints
+  app.use('/api/auth', authRouter);
+  app.use('/api/studies', studyRouter);
+  app.use('/api/participants', participantRouter);
+  app.use('/api/sessions', sessionRouter);
+  app.use('/api/tasks', taskRouter);
+  app.use('/api/stimulus', stimulusRouter);
+  app.use('/api/responses', responseRouter);
+  app.use('/api/recordings', recordingRouter);
+  app.use('/api/dataset', datasetRouter);
+  app.use('/api/export', exportRouter);
+
+  // Global error handler
+  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+    console.error('API Error:', err);
+    if (res.headersSent) {
+      return next(err);
+    }
+    const statusCode = err.status || err.statusCode || 500;
+    res.status(statusCode).json({
+      error: err.code || 'INTERNAL_ERROR',
+      message: err.message || 'An unexpected error occurred during request processing'
+    });
+  });
+
+  return app;
+}
