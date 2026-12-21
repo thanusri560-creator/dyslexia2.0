@@ -1,3 +1,4 @@
+import fs from 'fs';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { authRouter } from './routes/authRoutes.ts';
@@ -21,6 +22,18 @@ export function createExpressApp() {
 
   // Disable x-powered-by
   app.disable('x-powered-by');
+
+  if (process.env.NODE_ENV !== 'production') {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      res.on('finish', () => {
+        if (req.originalUrl.startsWith('/api') || req.originalUrl === '/health') {
+          const line = `${new Date().toISOString()} ${req.method} ${req.originalUrl} -> ${res.statusCode} (host=${req.headers['x-forwarded-host'] || req.headers.host})\n`;
+          fs.appendFile('/tmp/express_requests.log', line, () => {});
+        }
+      });
+      next();
+    });
+  }
 
   // Health and Readiness
   app.use('/', healthRouter);

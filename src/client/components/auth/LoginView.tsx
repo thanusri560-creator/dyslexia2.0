@@ -63,8 +63,15 @@ export const LoginView: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 font-medium">
-              {error}
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 font-medium space-y-1.5 break-all">
+              <div>{error}</div>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="underline font-semibold text-rose-800 hover:text-rose-950 cursor-pointer"
+              >
+                Reload page and try again
+              </button>
             </div>
           )}
 

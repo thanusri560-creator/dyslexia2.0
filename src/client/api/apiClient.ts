@@ -92,6 +92,28 @@ export class ApiClient {
         (!contentType.includes('application/json') && res.status !== 204) ||
         (method !== 'GET' && (res.status === 404 || res.status === 405)))
     ) {
+      // If hosted under a subpath and root-relative /api/* returned non-JSON 404, try subpath-relative URL
+      if (
+        res.status === 404 &&
+        !contentType.includes('application/json') &&
+        endpoint.startsWith('/') &&
+        typeof window !== 'undefined' &&
+        window.location.pathname &&
+        window.location.pathname !== '/'
+      ) {
+        try {
+          const baseDir = window.location.pathname.endsWith('/')
+            ? window.location.pathname
+            : window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
+          const subEndpoint = `${baseDir}${endpoint.slice(1)}`;
+          if (subEndpoint !== endpoint) {
+            return await this.request<T>(subEndpoint, options, false);
+          }
+        } catch {
+          // Fall through to standard retry
+        }
+      }
+
       try {
         await fetch('/health', { credentials: 'include', cache: 'no-store' });
         return await this.request<T>(endpoint, options, false);
@@ -111,6 +133,9 @@ export class ApiClient {
         if (contentType.includes('application/json')) {
           const errJson = await res.json();
           errorMsg = errJson.message || errJson.error || errorMsg;
+        } else {
+          const targetUrl = res.url || endpoint;
+          errorMsg = `Request failed (${res.status}) at ${targetUrl} [${contentType || 'non-json'}]`;
         }
       } catch {
         // use default
